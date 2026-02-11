@@ -1,0 +1,1132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Space Shooter</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background: #000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: 'Courier New', monospace;
+            overflow: hidden;
+        }
+        
+        #gameContainer {
+            position: relative;
+        }
+        
+        canvas {
+            border: 2px solid #0ff;
+            background: linear-gradient(to bottom, #000428, #004e92);
+            display: block;
+        }
+        
+        #ui {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            color: #0ff;
+            font-size: 18px;
+            text-shadow: 0 0 10px #0ff;
+            pointer-events: none;
+        }
+        
+        #ui div {
+            margin: 8px 0;
+        }
+        
+        #gameOver {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            color: #f00;
+            font-size: 48px;
+            text-shadow: 0 0 20px #f00;
+            display: none;
+        }
+        
+        #gameOver button {
+            margin-top: 20px;
+            padding: 15px 40px;
+            font-size: 24px;
+            background: #0ff;
+            border: none;
+            color: #000;
+            cursor: pointer;
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+            text-shadow: none;
+            border-radius: 5px;
+            transition: all 0.3s;
+        }
+        
+        #gameOver button:hover {
+            background: #fff;
+            transform: scale(1.1);
+        }
+        
+        .powerup-indicator {
+            color: #ffff00;
+            font-weight: bold;
+        }
+        
+        /* Lobby Styles */
+        #lobby {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+        }
+        
+        #lobby h1 {
+            color: #0ff;
+            font-size: 56px;
+            text-shadow: 0 0 20px #0ff;
+            margin-bottom: 30px;
+        }
+        
+        #coinDisplay {
+            color: #ffd700;
+            font-size: 32px;
+            text-shadow: 0 0 15px #ffd700;
+            margin-bottom: 40px;
+        }
+        
+        .lobby-buttons {
+            display: flex;
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+        
+        .lobby-btn {
+            padding: 20px 50px;
+            font-size: 28px;
+            background: #0ff;
+            border: none;
+            color: #000;
+            cursor: pointer;
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+            border-radius: 8px;
+            transition: all 0.3s;
+        }
+        
+        .lobby-btn:hover {
+            background: #fff;
+            transform: scale(1.1);
+        }
+        
+        /* Shop Styles */
+        #shop {
+            display: none;
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            overflow-y: auto;
+            z-index: 11;
+            padding: 40px;
+        }
+        
+        #shop h2 {
+            color: #0ff;
+            font-size: 42px;
+            text-shadow: 0 0 20px #0ff;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        
+        #shopCoins {
+            color: #ffd700;
+            font-size: 28px;
+            text-shadow: 0 0 15px #ffd700;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .ship-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 25px;
+            max-width: 1200px;
+            margin: 0 auto 30px;
+        }
+        
+        .ship-card {
+            background: linear-gradient(135deg, #1a1a2e, #16213e);
+            border: 2px solid #0ff;
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+            transition: all 0.3s;
+            position: relative;
+        }
+        
+        .ship-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 0 25px #0ff;
+        }
+        
+        .ship-card.owned {
+            border-color: #0f0;
+            box-shadow: 0 0 15px #0f0;
+        }
+        
+        .ship-card.equipped {
+            border-color: #ffd700;
+            box-shadow: 0 0 20px #ffd700;
+        }
+        
+        .ship-preview {
+            width: 100%;
+            height: 100px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 15px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 5px;
+        }
+        
+        .ship-name {
+            color: #0ff;
+            font-size: 22px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        
+        .ship-power {
+            color: #ffff00;
+            font-size: 14px;
+            margin-bottom: 15px;
+            min-height: 60px;
+        }
+        
+        .ship-price {
+            color: #ffd700;
+            font-size: 20px;
+            margin-bottom: 15px;
+        }
+        
+        .ship-btn {
+            padding: 10px 25px;
+            font-size: 16px;
+            background: #0ff;
+            border: none;
+            color: #000;
+            cursor: pointer;
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+            border-radius: 5px;
+            transition: all 0.3s;
+            width: 100%;
+        }
+        
+        .ship-btn:hover:not(:disabled) {
+            background: #fff;
+        }
+        
+        .ship-btn:disabled {
+            background: #555;
+            cursor: not-allowed;
+            color: #999;
+        }
+        
+        .ship-btn.equip {
+            background: #0f0;
+        }
+        
+        .ship-btn.equipped {
+            background: #ffd700;
+        }
+        
+        .back-btn {
+            display: block;
+            margin: 30px auto 0;
+            padding: 15px 40px;
+            font-size: 20px;
+            background: #f00;
+            border: none;
+            color: #fff;
+            cursor: pointer;
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+            border-radius: 5px;
+            transition: all 0.3s;
+        }
+        
+        .back-btn:hover {
+            background: #ff3333;
+        }
+        
+        .owned-badge {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: #0f0;
+            color: #000;
+            padding: 5px 10px;
+            border-radius: 3px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        
+        .equipped-badge {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: #ffd700;
+            color: #000;
+            padding: 5px 10px;
+            border-radius: 3px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas" width="800" height="600"></canvas>
+        
+        <!-- Lobby -->
+        <div id="lobby">
+            <h1>SPACE SHOOTER</h1>
+            <div id="coinDisplay">💰 Coins: <span id="totalCoins">0</span></div>
+            <div class="lobby-buttons">
+                <button class="lobby-btn" id="playBtn">PLAY</button>
+                <button class="lobby-btn" id="shopBtn">SHOP</button>
+            </div>
+            <div style="color: #888; font-size: 14px; text-align: center;">
+                Current Ship: <span id="currentShipName" style="color: #0ff;">Basic Fighter</span>
+            </div>
+        </div>
+        
+        <!-- Shop -->
+        <div id="shop">
+            <h2>🚀 SHIP SHOP 🚀</h2>
+            <div id="shopCoins">💰 Coins: <span id="shopCoinAmount">0</span></div>
+            <div class="ship-grid" id="shipGrid"></div>
+            <button class="back-btn" id="backBtn">BACK TO LOBBY</button>
+        </div>
+        
+        <div id="ui">
+            <div>Score: <span id="score">0</span></div>
+            <div>High Score: <span id="highScore">0</span></div>
+            <div>Lives: <span id="lives">3</span></div>
+            <div>Ammo: <span id="ammo">15</span></div>
+            <div id="powerupStatus" class="powerup-indicator"></div>
+        </div>
+        <div id="gameOver">
+            <div>GAME OVER</div>
+            <div style="font-size: 24px; margin: 20px 0;">Final Score: <span id="finalScore">0</span></div>
+            <div style="font-size: 28px; margin: 10px 0; color: #ffd700;">Coins Earned: <span id="coinsEarned">0</span></div>
+            <button id="restartBtn">RETURN TO LOBBY</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        // Ship definitions with special powers
+        const ships = {
+            basic: {
+                id: 'basic',
+                name: 'Basic Fighter',
+                price: 0,
+                color: '#0ff',
+                size: 40,
+                speed: 8,
+                power: 'Standard ship with balanced stats',
+                owned: true,
+                special: null
+            },
+            speedster: {
+                id: 'speedster',
+                name: 'Speedster',
+                price: 300,
+                color: '#ff00ff',
+                size: 35,
+                speed: 12,
+                power: '⚡ 50% faster movement speed',
+                owned: false,
+                special: 'speed'
+            },
+            tank: {
+                id: 'tank',
+                name: 'Tank',
+                price: 450,
+                color: '#ff8800',
+                size: 50,
+                speed: 6,
+                power: '🛡️ Start with 5 lives instead of 3',
+                owned: false,
+                special: 'lives'
+            },
+            sniper: {
+                id: 'sniper',
+                name: 'Sniper',
+                price: 350,
+                color: '#00ff00',
+                size: 38,
+                speed: 8,
+                power: '🎯 Bullets deal double damage (+20 points)',
+                owned: false,
+                special: 'damage'
+            },
+            hunter: {
+                id: 'hunter',
+                name: 'Hunter',
+                price: 550,
+                color: '#ffff00',
+                size: 42,
+                speed: 9,
+                power: '🔫 Start with 30 ammo instead of 15',
+                owned: false,
+                special: 'ammo'
+            },
+            phoenix: {
+                id: 'phoenix',
+                name: 'Phoenix',
+                price: 700,
+                color: '#ff0000',
+                size: 45,
+                speed: 7,
+                power: '🔥 Revive once with full health when killed',
+                owned: false,
+                special: 'revive',
+                hasRevived: false
+            },
+            ultimate: {
+                id: 'ultimate',
+                name: 'Ultimate Destroyer',
+                price: 1200,
+                color: '#ffffff',
+                size: 48,
+                speed: 10,
+                power: '⭐ All abilities: +2 lives, +15 ammo, +50% speed, revive once',
+                owned: false,
+                special: 'ultimate',
+                hasRevived: false
+            }
+        };
+        
+        // Load saved data
+        let totalCoins = parseInt(localStorage.getItem('spaceShooterCoins')) || 0;
+        let equippedShip = localStorage.getItem('spaceShooterEquippedShip') || 'basic';
+        let ownedShips = JSON.parse(localStorage.getItem('spaceShooterOwnedShips')) || ['basic'];
+        
+        // Update owned status
+        ownedShips.forEach(shipId => {
+            if (ships[shipId]) ships[shipId].owned = true;
+        });
+        
+        // Game state
+        let gameActive = false;
+        let score = 0;
+        let highScore = localStorage.getItem('spaceShooterHighScore') || 0;
+        let lives = 3;
+        let ammo = 15;
+        let rapidFireActive = false;
+        let rapidFireEndTime = 0;
+        
+        // Player
+        const player = {
+            x: canvas.width / 2 - 20,
+            y: canvas.height - 80,
+            width: 40,
+            height: 40,
+            speed: 8,
+            dx: 0
+        };
+        
+        // Arrays
+        const bullets = [];
+        const enemies = [];
+        const powerups = [];
+        const particles = [];
+        
+        // Controls
+        const keys = {};
+        
+        // Enemy spawn settings
+        let enemySpawnInterval = 1500;
+        let lastEnemySpawn = 0;
+        let baseEnemySpeed = 1.5; // Starting slower
+        let enemySpeedMultiplier = 1; // Will increase over time
+        
+        // Powerup spawn settings
+        let lastPowerupSpawn = 0;
+        let powerupSpawnInterval = 10000; // Reduced from 15000 to 10000
+        let lastAmmoCheck = 0;
+        
+        // Event listeners
+        document.addEventListener('keydown', (e) => {
+            keys[e.key] = true;
+            
+            if (e.key === ' ' && gameActive) {
+                e.preventDefault();
+                shoot();
+            }
+        });
+        
+        document.addEventListener('keyup', (e) => {
+            keys[e.key] = false;
+        });
+        
+        document.getElementById('playBtn').addEventListener('click', startGame);
+        document.getElementById('shopBtn').addEventListener('click', openShop);
+        document.getElementById('backBtn').addEventListener('click', closeShop);
+        document.getElementById('restartBtn').addEventListener('click', returnToLobby);
+        
+        // Initialize lobby
+        function updateLobby() {
+            document.getElementById('totalCoins').textContent = totalCoins;
+            document.getElementById('currentShipName').textContent = ships[equippedShip].name;
+        }
+        
+        // Open shop
+        function openShop() {
+            document.getElementById('lobby').style.display = 'none';
+            document.getElementById('shop').style.display = 'block';
+            document.getElementById('shopCoinAmount').textContent = totalCoins;
+            renderShop();
+        }
+        
+        // Close shop
+        function closeShop() {
+            document.getElementById('shop').style.display = 'none';
+            document.getElementById('lobby').style.display = 'flex';
+            updateLobby();
+        }
+        
+        // Render shop
+        function renderShop() {
+            const shipGrid = document.getElementById('shipGrid');
+            shipGrid.innerHTML = '';
+            
+            Object.values(ships).forEach(ship => {
+                const card = document.createElement('div');
+                card.className = 'ship-card';
+                if (ship.owned) card.classList.add('owned');
+                if (ship.id === equippedShip) card.classList.add('equipped');
+                
+                // Ship preview canvas
+                const preview = document.createElement('div');
+                preview.className = 'ship-preview';
+                const previewCanvas = document.createElement('canvas');
+                previewCanvas.width = 80;
+                previewCanvas.height = 80;
+                const previewCtx = previewCanvas.getContext('2d');
+                
+                // Draw ship preview
+                const centerX = 40;
+                const centerY = 50;
+                const shipSize = ship.size * 0.8;
+                
+                previewCtx.fillStyle = ship.color;
+                previewCtx.beginPath();
+                previewCtx.moveTo(centerX, centerY - shipSize/2);
+                previewCtx.lineTo(centerX - shipSize/2, centerY + shipSize/2);
+                previewCtx.lineTo(centerX, centerY + shipSize/2 - shipSize/4);
+                previewCtx.lineTo(centerX + shipSize/2, centerY + shipSize/2);
+                previewCtx.closePath();
+                previewCtx.fill();
+                
+                previewCtx.fillStyle = '#fff';
+                previewCtx.beginPath();
+                previewCtx.arc(centerX, centerY, 5, 0, Math.PI * 2);
+                previewCtx.fill();
+                
+                preview.appendChild(previewCanvas);
+                
+                // Ship info
+                const name = document.createElement('div');
+                name.className = 'ship-name';
+                name.textContent = ship.name;
+                
+                const power = document.createElement('div');
+                power.className = 'ship-power';
+                power.textContent = ship.power;
+                
+                const price = document.createElement('div');
+                price.className = 'ship-price';
+                price.textContent = ship.price === 0 ? 'FREE' : `💰 ${ship.price} coins`;
+                
+                // Button
+                const btn = document.createElement('button');
+                btn.className = 'ship-btn';
+                
+                if (ship.id === equippedShip) {
+                    btn.textContent = 'EQUIPPED';
+                    btn.className += ' equipped';
+                    btn.disabled = true;
+                    const badge = document.createElement('div');
+                    badge.className = 'equipped-badge';
+                    badge.textContent = 'EQUIPPED';
+                    card.appendChild(badge);
+                } else if (ship.owned) {
+                    btn.textContent = 'EQUIP';
+                    btn.className += ' equip';
+                    btn.onclick = () => equipShip(ship.id);
+                    const badge = document.createElement('div');
+                    badge.className = 'owned-badge';
+                    badge.textContent = 'OWNED';
+                    card.appendChild(badge);
+                } else {
+                    btn.textContent = 'BUY';
+                    btn.onclick = () => buyShip(ship.id);
+                    if (totalCoins < ship.price) {
+                        btn.disabled = true;
+                    }
+                }
+                
+                card.appendChild(preview);
+                card.appendChild(name);
+                card.appendChild(power);
+                card.appendChild(price);
+                card.appendChild(btn);
+                
+                shipGrid.appendChild(card);
+            });
+        }
+        
+        // Buy ship
+        function buyShip(shipId) {
+            const ship = ships[shipId];
+            if (totalCoins >= ship.price && !ship.owned) {
+                totalCoins -= ship.price;
+                ship.owned = true;
+                ownedShips.push(shipId);
+                
+                localStorage.setItem('spaceShooterCoins', totalCoins);
+                localStorage.setItem('spaceShooterOwnedShips', JSON.stringify(ownedShips));
+                
+                document.getElementById('shopCoinAmount').textContent = totalCoins;
+                renderShop();
+            }
+        }
+        
+        // Equip ship
+        function equipShip(shipId) {
+            equippedShip = shipId;
+            localStorage.setItem('spaceShooterEquippedShip', equippedShip);
+            renderShop();
+        }
+        
+        // Apply ship bonuses
+        function applyShipBonuses() {
+            const ship = ships[equippedShip];
+            
+            player.width = ship.size;
+            player.height = ship.size;
+            player.speed = ship.speed;
+            
+            // Reset revive status
+            if (ship.hasRevived !== undefined) {
+                ship.hasRevived = false;
+            }
+            
+            switch(ship.special) {
+                case 'lives':
+                    lives = 5;
+                    break;
+                case 'ammo':
+                    ammo = 30;
+                    break;
+                case 'ultimate':
+                    lives = 5;
+                    ammo = 30;
+                    break;
+                default:
+                    lives = 3;
+                    ammo = 15;
+            }
+        }
+        
+        // Start game
+        function startGame() {
+            document.getElementById('lobby').style.display = 'none';
+            gameActive = true;
+            score = 0;
+            rapidFireActive = false;
+            rapidFireEndTime = 0;
+            enemySpeedMultiplier = 1; // Reset difficulty
+            
+            applyShipBonuses();
+            
+            player.x = canvas.width / 2 - player.width / 2;
+            player.y = canvas.height - 80;
+            
+            bullets.length = 0;
+            enemies.length = 0;
+            powerups.length = 0;
+            particles.length = 0;
+            
+            lastEnemySpawn = 0;
+            lastPowerupSpawn = 0;
+            lastAmmoCheck = 0;
+            
+            updateUI();
+            gameLoop();
+        }
+        
+        // Return to lobby
+        function returnToLobby() {
+            // Calculate coins earned (1 coin per 10 points)
+            const coinsEarned = Math.floor(score / 10);
+            totalCoins += coinsEarned;
+            localStorage.setItem('spaceShooterCoins', totalCoins);
+            
+            document.getElementById('gameOver').style.display = 'none';
+            document.getElementById('lobby').style.display = 'flex';
+            updateLobby();
+        }
+        
+        // Shoot function
+        function shoot() {
+            if (rapidFireActive || ammo > 0) {
+                bullets.push({
+                    x: player.x + player.width / 2 - 2,
+                    y: player.y,
+                    width: 4,
+                    height: 15,
+                    speed: 10
+                });
+                
+                if (!rapidFireActive) {
+                    ammo--;
+                    updateUI();
+                }
+            }
+        }
+        
+        // Create enemy
+        function createEnemy() {
+            // Increase speed every 100 points (caps at 2.5x speed)
+            enemySpeedMultiplier = Math.min(1 + (score / 500), 2.5);
+            
+            enemies.push({
+                x: Math.random() * (canvas.width - 30),
+                y: -30,
+                width: 30,
+                height: 30,
+                speed: baseEnemySpeed * enemySpeedMultiplier + Math.random() * 1
+            });
+        }
+        
+        // Create powerup
+        function createPowerup() {
+            const type = Math.random() < 0.5 ? 'ammo' : 'rapid';
+            powerups.push({
+                x: Math.random() * (canvas.width - 30),
+                y: -30,
+                width: 30,
+                height: 30,
+                speed: 2,
+                type: type
+            });
+        }
+        
+        // Create particles
+        function createParticles(x, y, color) {
+            for (let i = 0; i < 10; i++) {
+                particles.push({
+                    x: x,
+                    y: y,
+                    vx: (Math.random() - 0.5) * 6,
+                    vy: (Math.random() - 0.5) * 6,
+                    life: 30,
+                    color: color
+                });
+            }
+        }
+        
+        // Update player
+        function updatePlayer() {
+            if (keys['ArrowLeft'] || keys['a']) {
+                player.dx = -player.speed;
+            } else if (keys['ArrowRight'] || keys['d']) {
+                player.dx = player.speed;
+            } else {
+                player.dx = 0;
+            }
+            
+            player.x += player.dx;
+            
+            // Boundaries
+            if (player.x < 0) player.x = 0;
+            if (player.x + player.width > canvas.width) player.x = canvas.width - player.width;
+        }
+        
+        // Update bullets
+        function updateBullets() {
+            bullets.forEach((bullet, index) => {
+                bullet.y -= bullet.speed;
+                
+                if (bullet.y < -bullet.height) {
+                    bullets.splice(index, 1);
+                }
+            });
+        }
+        
+        // Update enemies
+        function updateEnemies() {
+            enemies.forEach((enemy, eIndex) => {
+                enemy.y += enemy.speed;
+                
+                // Check collision with player
+                if (checkCollision(player, enemy)) {
+                    const ship = ships[equippedShip];
+                    
+                    // Check for revive ability
+                    if ((ship.special === 'revive' || ship.special === 'ultimate') && !ship.hasRevived && lives === 1) {
+                        ship.hasRevived = true;
+                        lives = 3; // Revive with full health
+                        createParticles(player.x + player.width / 2, player.y + player.height / 2, '#ff0000');
+                    } else {
+                        lives--;
+                    }
+                    
+                    updateUI();
+                    createParticles(enemy.x + enemy.width / 2, enemy.y + enemy.height / 2, '#0ff');
+                    enemies.splice(eIndex, 1);
+                    
+                    if (lives <= 0) {
+                        endGame();
+                    }
+                    return;
+                }
+                
+                // Check collision with bullets
+                bullets.forEach((bullet, bIndex) => {
+                    if (checkCollision(bullet, enemy)) {
+                        const ship = ships[equippedShip];
+                        const pointValue = (ship.special === 'damage') ? 20 : 10;
+                        
+                        score += pointValue;
+                        updateUI();
+                        createParticles(enemy.x + enemy.width / 2, enemy.y + enemy.height / 2, '#f00');
+                        enemies.splice(eIndex, 1);
+                        bullets.splice(bIndex, 1);
+                    }
+                });
+                
+                // Remove if off screen AND lose a life
+                if (enemy.y > canvas.height) {
+                    enemies.splice(eIndex, 1);
+                    lives--;
+                    updateUI();
+                    
+                    if (lives <= 0) {
+                        endGame();
+                    }
+                }
+            });
+        }
+        
+        // Update powerups
+        function updatePowerups() {
+            powerups.forEach((powerup, index) => {
+                powerup.y += powerup.speed;
+                
+                // Check collision with player
+                if (checkCollision(player, powerup)) {
+                    if (powerup.type === 'ammo') {
+                        ammo += 10;
+                        createParticles(powerup.x + powerup.width / 2, powerup.y + powerup.height / 2, '#0f0');
+                    } else if (powerup.type === 'rapid') {
+                        rapidFireActive = true;
+                        rapidFireEndTime = Date.now() + 5000;
+                        createParticles(powerup.x + powerup.width / 2, powerup.y + powerup.height / 2, '#ffff00');
+                    }
+                    updateUI();
+                    powerups.splice(index, 1);
+                    return;
+                }
+                
+                // Remove if off screen
+                if (powerup.y > canvas.height) {
+                    powerups.splice(index, 1);
+                }
+            });
+        }
+        
+        // Update particles
+        function updateParticles() {
+            particles.forEach((particle, index) => {
+                particle.x += particle.vx;
+                particle.y += particle.vy;
+                particle.life--;
+                
+                if (particle.life <= 0) {
+                    particles.splice(index, 1);
+                }
+            });
+        }
+        
+        // Collision detection
+        function checkCollision(rect1, rect2) {
+            return rect1.x < rect2.x + rect2.width &&
+                   rect1.x + rect1.width > rect2.x &&
+                   rect1.y < rect2.y + rect2.height &&
+                   rect1.y + rect1.height > rect2.y;
+        }
+        
+        // Draw player
+        function drawPlayer() {
+            const ship = ships[equippedShip];
+            
+            // Ship body
+            ctx.fillStyle = ship.color;
+            ctx.beginPath();
+            ctx.moveTo(player.x + player.width / 2, player.y);
+            ctx.lineTo(player.x, player.y + player.height);
+            ctx.lineTo(player.x + player.width / 2, player.y + player.height - 10);
+            ctx.lineTo(player.x + player.width, player.y + player.height);
+            ctx.closePath();
+            ctx.fill();
+            
+            // Glow effect
+            ctx.shadowBlur = 15;
+            ctx.shadowColor = ship.color;
+            ctx.fill();
+            ctx.shadowBlur = 0;
+            
+            // Cockpit
+            ctx.fillStyle = '#fff';
+            ctx.beginPath();
+            ctx.arc(player.x + player.width / 2, player.y + 15, 5, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        
+        // Draw bullets
+        function drawBullets() {
+            const ship = ships[equippedShip];
+            ctx.fillStyle = rapidFireActive ? '#ffff00' : (ship.special === 'damage' ? '#00ff00' : '#0ff');
+            bullets.forEach(bullet => {
+                ctx.fillRect(bullet.x, bullet.y, bullet.width, bullet.height);
+                
+                // Glow effect
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = rapidFireActive ? '#ffff00' : (ship.special === 'damage' ? '#00ff00' : '#0ff');
+                ctx.fillRect(bullet.x, bullet.y, bullet.width, bullet.height);
+                ctx.shadowBlur = 0;
+            });
+        }
+        
+        // Draw enemies
+        function drawEnemies() {
+            enemies.forEach(enemy => {
+                ctx.fillStyle = '#f00';
+                ctx.beginPath();
+                ctx.moveTo(enemy.x + enemy.width / 2, enemy.y + enemy.height);
+                ctx.lineTo(enemy.x, enemy.y);
+                ctx.lineTo(enemy.x + enemy.width / 2, enemy.y + 10);
+                ctx.lineTo(enemy.x + enemy.width, enemy.y);
+                ctx.closePath();
+                ctx.fill();
+                
+                // Glow effect
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = '#f00';
+                ctx.fill();
+                ctx.shadowBlur = 0;
+            });
+        }
+        
+        // Draw powerups
+        function drawPowerups() {
+            powerups.forEach(powerup => {
+                if (powerup.type === 'ammo') {
+                    // Green ammo box
+                    ctx.fillStyle = '#0f0';
+                    ctx.fillRect(powerup.x, powerup.y, powerup.width, powerup.height);
+                    ctx.strokeStyle = '#fff';
+                    ctx.lineWidth = 2;
+                    ctx.strokeRect(powerup.x, powerup.y, powerup.width, powerup.height);
+                    
+                    // "A" for ammo
+                    ctx.fillStyle = '#fff';
+                    ctx.font = 'bold 20px Courier New';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('A', powerup.x + powerup.width / 2, powerup.y + powerup.height / 2 + 7);
+                } else if (powerup.type === 'rapid') {
+                    // Yellow rapid fire
+                    ctx.fillStyle = '#ffff00';
+                    ctx.fillRect(powerup.x, powerup.y, powerup.width, powerup.height);
+                    ctx.strokeStyle = '#fff';
+                    ctx.lineWidth = 2;
+                    ctx.strokeRect(powerup.x, powerup.y, powerup.width, powerup.height);
+                    
+                    // "R" for rapid
+                    ctx.fillStyle = '#000';
+                    ctx.font = 'bold 20px Courier New';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('R', powerup.x + powerup.width / 2, powerup.y + powerup.height / 2 + 7);
+                }
+                
+                // Glow effect
+                ctx.shadowBlur = 15;
+                ctx.shadowColor = powerup.type === 'ammo' ? '#0f0' : '#ffff00';
+                ctx.fillRect(powerup.x, powerup.y, powerup.width, powerup.height);
+                ctx.shadowBlur = 0;
+            });
+        }
+        
+        // Draw particles
+        function drawParticles() {
+            particles.forEach(particle => {
+                ctx.fillStyle = particle.color;
+                ctx.globalAlpha = particle.life / 30;
+                ctx.fillRect(particle.x, particle.y, 3, 3);
+            });
+            ctx.globalAlpha = 1;
+        }
+        
+        // Draw stars background
+        const stars = [];
+        for (let i = 0; i < 100; i++) {
+            stars.push({
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height,
+                size: Math.random() * 2,
+                speed: Math.random() * 2 + 0.5
+            });
+        }
+        
+        function drawStars() {
+            stars.forEach(star => {
+                ctx.fillStyle = '#fff';
+                ctx.fillRect(star.x, star.y, star.size, star.size);
+                star.y += star.speed;
+                if (star.y > canvas.height) {
+                    star.y = 0;
+                    star.x = Math.random() * canvas.width;
+                }
+            });
+        }
+        
+        // Update UI
+        function updateUI() {
+            document.getElementById('score').textContent = score;
+            document.getElementById('highScore').textContent = highScore;
+            document.getElementById('lives').textContent = lives;
+            document.getElementById('ammo').textContent = ammo;
+            
+            // Check rapid fire status
+            if (rapidFireActive && Date.now() >= rapidFireEndTime) {
+                rapidFireActive = false;
+            }
+            
+            const powerupStatus = document.getElementById('powerupStatus');
+            if (rapidFireActive) {
+                const timeLeft = Math.ceil((rapidFireEndTime - Date.now()) / 1000);
+                powerupStatus.textContent = `RAPID FIRE: ${timeLeft}s`;
+            } else {
+                powerupStatus.textContent = '';
+            }
+        }
+        
+        // End game
+        function endGame() {
+            gameActive = false;
+            
+            if (score > highScore) {
+                highScore = score;
+                localStorage.setItem('spaceShooterHighScore', highScore);
+            }
+            
+            const coinsEarned = Math.floor(score / 10);
+            
+            document.getElementById('finalScore').textContent = score;
+            document.getElementById('coinsEarned').textContent = coinsEarned;
+            document.getElementById('gameOver').style.display = 'block';
+        }
+        
+        // Game loop
+        let lastTime = 0;
+        function gameLoop(timestamp = 0) {
+            if (!gameActive) return;
+            
+            const deltaTime = timestamp - lastTime;
+            lastTime = timestamp;
+            
+            // Clear canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw stars
+            drawStars();
+            
+            // Update
+            updatePlayer();
+            updateBullets();
+            updateEnemies();
+            updatePowerups();
+            updateParticles();
+            
+            // Spawn enemies
+            if (timestamp - lastEnemySpawn > enemySpawnInterval) {
+                createEnemy();
+                lastEnemySpawn = timestamp;
+            }
+            
+            // Check for low ammo and spawn ammo refill (every 3 seconds max)
+            if (ammo <= 5 && timestamp - lastAmmoCheck > 3000) {
+                // Spawn ammo powerup
+                powerups.push({
+                    x: Math.random() * (canvas.width - 30),
+                    y: -30,
+                    width: 30,
+                    height: 30,
+                    speed: 2,
+                    type: 'ammo'
+                });
+                lastAmmoCheck = timestamp;
+            }
+            
+            // Spawn regular powerups (mix of ammo and rapid)
+            if (timestamp - lastPowerupSpawn > powerupSpawnInterval) {
+                createPowerup();
+                lastPowerupSpawn = timestamp;
+            }
+            
+            // Draw
+            drawParticles();
+            drawPlayer();
+            drawBullets();
+            drawEnemies();
+            drawPowerups();
+            
+            // Update UI
+            updateUI();
+            
+            requestAnimationFrame(gameLoop);
+        }
+        
+        // Initialize lobby
+        updateLobby();
+    </script>
+</body>
+</html>
